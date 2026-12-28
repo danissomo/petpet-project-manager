@@ -69,16 +69,7 @@ jobs:
         if: matrix.platform != 'ubuntu-latest'
         run: pnpm install --config.dangerouslyAllowAllBuilds=true --ignore-scripts
 
-      - name: Build sidecar (Linux)
-        if: matrix.platform == 'ubuntu-latest'
-        run: bash scripts/build-sidecar.sh ${{ matrix.target }}
-
-      - name: Build sidecar (macOS)
-        if: matrix.platform == 'macos-latest'
-        run: bash scripts/build-sidecar.sh ${{ matrix.target }}
-
-      - name: Build sidecar (Windows)
-        if: matrix.platform == 'windows-latest'
+      - name: Build sidecar
         shell: bash
         run: bash scripts/build-sidecar.sh ${{ matrix.target }}
 
@@ -90,11 +81,6 @@ jobs:
           projectPath: .
           tauriScript: npx pnpm tauri
           args: --target ${{ matrix.target }}
-          tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
-          releaseName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
-          releaseBody: "Automated release by GitHub Actions."
-          releaseDraft: ${{ startsWith(github.ref, 'refs/tags/') }}
-          prerelease: ${{ startsWith(github.ref, 'refs/tags/') }}
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
@@ -108,3 +94,29 @@ jobs:
             src-tauri/target/${{ matrix.target }}/release/bundle/msi/*.msi
             src-tauri/target/${{ matrix.target }}/release/bundle/nsis/*-setup.exe
           if-no-files-found: ignore
+
+  # Единый релиз после всех джоб сборки: нет гонки за создание release
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: app-*
+          merge-multiple: true
+          path: dist
+
+      - name: Create release & upload assets
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* \
+              --title "$TAG" \
+              --notes "Automated release by GitHub Actions."
+          fi

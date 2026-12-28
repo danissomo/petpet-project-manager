@@ -35,10 +35,14 @@ rm -rf "$ROOT/src-tauri/binaries/server-dist"
 cp -rL "$STANDALONE" "$ROOT/src-tauri/binaries/server-dist"
 
 # Next standalone-трейсинг оставляет стабы пакетов (только package.json,
-# без esm/lib файлов). Мержим полный node_modules проекта поверх dist
-# (dereference симлинков, без перезаписи существующих файлов: cp -n).
+# без esm/lib файлов). Мержим полный node_modules проекта поверх dist.
+# rsync (--ignore-existing ≈ cp -n) — кросс-платформенно; BSD cp без -n.
 DIST="$ROOT/src-tauri/binaries/server-dist"
-cp -rLn "$ROOT/node_modules/." "$DIST/node_modules/" 2>/dev/null || true
+if command -v rsync > /dev/null 2>&1; then
+  rsync -rlL --ignore-existing "$ROOT/node_modules/" "$DIST/node_modules/"
+else
+  cp -rLn "$ROOT/node_modules/." "$DIST/node_modules/" 2>/dev/null || true
+fi
 # выкидываем pnpm store (симлинковый бэкенд): после merge пакеты плоские
 rm -rf "$DIST/node_modules/.pnpm" 2>/dev/null || true
 

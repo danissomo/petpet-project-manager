@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Pet Pet Project Manager
+Comment=Home projects manager
+Exec=/opt/pet-pet-project-manager/pet-pet-project-manager.AppImage
+Icon=pet-pet-project-manager
+Terminal=false
+Categories=Development;Utility;ProjectManagement;
+StartupWMClass=pet-pet-project-manager

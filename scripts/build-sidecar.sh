@@ -30,8 +30,17 @@ cp "$(command -v node)" "$ROOT/src-tauri/binaries/server-$TARGET$EXT"
 chmod +x "$ROOT/src-tauri/binaries/server-$TARGET$EXT"
 
 # весь standalone-tree (server.js резолвит .next/static и node_modules от __dirname)
+# -L: dereference симлинки (pnpm на Windows/Git Bash их не переносит через cp -r)
 rm -rf "$ROOT/src-tauri/binaries/server-dist"
-cp -r "$STANDALONE" "$ROOT/src-tauri/binaries/server-dist"
+cp -rL "$STANDALONE" "$ROOT/src-tauri/binaries/server-dist"
+
+# Next standalone-трейсинг оставляет стабы пакетов (только package.json,
+# без esm/lib файлов). Мержим полный node_modules проекта поверх dist
+# (dereference симлинков, без перезаписи существующих файлов: cp -n).
+DIST="$ROOT/src-tauri/binaries/server-dist"
+cp -rLn "$ROOT/node_modules/." "$DIST/node_modules/" 2>/dev/null || true
+# выкидываем pnpm store (симлинковый бэкенд): после merge пакеты плоские
+rm -rf "$DIST/node_modules/.pnpm" 2>/dev/null || true
 
 # frontendDist: out/index.html — редирект на sidecar-сервер (webview грузит UI с него)
 mkdir -p "$ROOT/out"

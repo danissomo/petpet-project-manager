@@ -1,69 +1,110 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import { Plus, ScanSearch } from "lucide-react";
+import { ProjectCard } from "@/components/project-card";
+import { AddProjectDialog } from "@/components/add-project-dialog";
+import { ScanDialog } from "@/components/scan-dialog";
+import { useLang } from "@/components/providers";
+import type { Group, Launcher, Project } from "@/lib/types";
+
+function Dashboard() {
+  const searchParams = useSearchParams();
+  const groupFilter = searchParams.get("group");
+  const [adding, setAdding] = useState(false);
+  const [scanning, setScanning] = useState(false);
+  const { t } = useLang();
+
+  const { data: groups } = useQuery({
+    queryKey: ["groups"],
+    queryFn: () => fetch("/api/groups").then((r) => r.json()) as Promise<Group[]>,
+  });
+  const { data: projects } = useQuery({
+    queryKey: ["projects"],
+    queryFn: () => fetch("/api/projects").then((r) => r.json()) as Promise<Project[]>,
+  });
+  const { data: launchersData } = useQuery({
+    queryKey: ["launchers"],
+    queryFn: () => fetch("/api/launchers").then((r) => r.json()) as Promise<{ launchers: Launcher[] }>,
+  });
+
+  const allGroups = groups ?? [];
+  const allProjects = projects ?? [];
+  const launchers = launchersData?.launchers ?? [];
+
+  const filterGroup = groupFilter ? allGroups.find((g) => g.id === Number(groupFilter)) : null;
+  const visible = filterGroup
+    ? allProjects.filter((p) => p.group_id === filterGroup.id)
+    : allProjects;
+
+  const sections = filterGroup
+    ? [{ group: filterGroup, projects: visible }]
+    : [
+        ...allGroups
+          .filter((g) => allProjects.some((p) => p.group_id === g.id))
+          .map((g) => ({ group: g, projects: allProjects.filter((p) => p.group_id === g.id) })),
+        ...(allProjects.some((p) => p.group_id === null)
+          ? [{ group: null, projects: allProjects.filter((p) => p.group_id === null) }]
+          : []),
+      ];
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
+    <div className="p-6 space-y-6">
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div>
+          <h1 className="text-xl font-semibold text-white">
+            {filterGroup ? `${t("group")}: ${filterGroup.name}` : t("allProjects")}
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="text-sm text-[#5b6474] mt-1">
+            {visible.length} {t("projects")}
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        <div className="flex gap-2">
+          <button className="btn" onClick={() => setScanning(true)}>
+            <ScanSearch size={15} />
+            {t("scanDir")}
+          </button>
+          <button className="btn btn-primary" onClick={() => setAdding(true)}>
+            <Plus size={15} />
+            {t("addProject")}
+          </button>
         </div>
-      </main>
+      </div>
+
+      {visible.length === 0 && (
+        <div className="surface p-8 text-center text-sm text-[#5b6474]">
+          {allProjects.length === 0 ? t("noProjects") : t("nothingFound")}
+        </div>
+      )}
+
+      {sections.map(({ group, projects: list }) => (
+        <div key={group?.id ?? "none"} className="space-y-2">
+          <div className="flex items-center gap-2">
+            {group && (
+              <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: group.color }} />
+            )}
+            <h2 className="text-sm font-semibold text-[#9aa3b5]">{group?.name ?? t("ungrouped")}</h2>
+          </div>
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+            {list.map((p) => (
+              <ProjectCard key={p.id} project={p} launchers={launchers} groups={allGroups} />
+            ))}
+          </div>
+        </div>
+      ))}
+
+      {adding && <AddProjectDialog groups={allGroups} onClose={() => setAdding(false)} />}
+      {scanning && <ScanDialog groups={allGroups} onClose={() => setScanning(false)} />}
     </div>
+  );
+}
+
+export default function Page() {
+  return (
+    <Suspense>
+      <Dashboard />
+    </Suspense>
   );
 }

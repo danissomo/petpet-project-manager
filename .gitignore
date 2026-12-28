@@ -20,6 +20,13 @@
 # production
 /build
 
+# local SQLite database
+/data.db*
+
+# tauri sidecar binaries
+/src-tauri/binaries/
+/src-tauri/target/
+
 # misc
 .DS_Store
 *.pem

@@ -1,0 +1,19 @@
+[package]
+name = "petpet-project-manager"
+version = "0.1.0"
+description = "Home project manager: kanban, issues, notes, file browser"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-shell = "2"
+
+[lib]
+name = "petpet_project_manager_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]

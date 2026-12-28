@@ -1,36 +1,105 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Менеджер домашних проектов
 
-## Getting Started
+Локальный менеджер персональных проектов: директории как проекты, ишью, заметки,
+канбан-доски, группы проектов и глобальная доска по всем проектам.
 
-First, run the development server:
+## Стек
+
+- **Next.js 16** (App Router, Turbopack) + **React 19** + **TypeScript**
+- **Tailwind CSS 4** — тёмная тема
+- **SQLite** (`better-sqlite3`) — единый файл `data.db` в корне проекта
+- **dnd-kit** — drag & drop канбан
+- **TanStack Query** — кэш и обновление данных
+- **react-markdown** — заметки с Markdown и предпросмотром
+
+## Запуск
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install            # (или npm install для веб-режима)
+npm run dev             # веб: http://localhost:3000
+# или продакшн:
+npm run build && npm start   # http://localhost:3117
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Desktop-приложение (Tauri v2)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Настольная обёртка: Tauri (Rust/webview) запускает встроенный **sidecar** — standalone
+Next.js сервер на `127.0.0.1:3117`; UI загружается в webview с него. Данные хранятся
+в `app_data_dir` (env `PPM_DATA_DIR`), а не в корне репозитория.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+# dev (нужен Rust + pnpm):
+pnpm desktop:dev        # tauri dev — поднимет next dev + окно
 
-## Learn More
+# пакеты под систему:
+pnpm desktop:build      # deb/rpm (Linux), dmg/app (macOS), msi/nsis (Windows)
+# Windows: серверный sidecar собирается как server.exe из node.exe
+```
 
-To learn more about Next.js, take a look at the following resources:
+Скрипт `scripts/build-sidecar.sh` собирает:
+- `src-tauri/binaries/server-<triple>` — node-рантайм (sidecar),
+- `src-tauri/binaries/server-dist/` — standalone-tree (server.js + .next + node_modules
+  + prebuilds better-sqlite3),
+- `out/index.html` — редирект-заглушка для webview до готовности сервера.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## CI/CD (GitHub Actions)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+`.github/workflows/release.yml`:
+- **Push/PR в main** — сборка на матрице: linux-x64, macos-x64, macos-arm64, windows-x64.
+- **Тег `v*`** — автоматический релиз с артефактами (deb/rpm/dmg/msi) через tauri-action.
 
-## Deploy on Vercel
+```bash
+git tag v0.1.0 && git push origin v0.1.0   # триггер авторелиза
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Возможности
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Проекты = директории.** Добавляются через файловый навигатор или вставкой пути.
+- **Сканирование директории** (`/api/scan`) — автоматический поиск проектов в выбранной
+  директории (глубина настраивается): проект определяется по наличию `.git` или `README*`,
+  результаты добавляются в менеджер массово (с чекбоксами для исключения).
+- **Группы** — цветные метки, переименование, перемещение проектов между группами.
+- **В проекте (5 вкладок):**
+  - **Канбан** — 5 колонок (Backlog → К выполнению → Ревью → Готово), drag & drop.
+    Карточки имеют название и описание (диалог создания/редактирования). Карточки
+    создаются автоматически из ишью; перетаскивание карточки синхронизирует статус ишью.
+  - **Ишью** — заголовок, описание, приоритет, дедлайн, статус.
+  - **Заметки** — Markdown с предпросмотром.
+  - **README** — автоматическая подгрузка `README.md` из корня проекта (Markdown-рендер).
+  - **Файлы** — встроенный файловый менеджер: навигация по директориям проекта
+    и предпросмотр текстовых файлов (с защитой от выхода за пределы проекта).
+- **Кнопки-лаунчеры:**
+  - «Открыть в VS Code» (и другие редакторы — настраиваются на `/settings`),
+  - «Открыть в терминале» — автодетект эмулятора в PATH (konsole, gnome-terminal,
+    xterm, alacritty, kitty…) с открытием в директории проекта,
+  - «Открыть в файловом менеджере» — автодетект (nautilus, dolphin, thunar…),
+  - «Открыть в браузере» — появляется автоматически при наличии git-remote `origin`
+    (поддерживаются HTTPS и SSH-форматы remote).
+- **Общая канбан-доска** (`/board`) — карточки всех проектов с фильтром по проекту.
+- **Единый поиск** (`/search`) — по проектам, ишью, заметкам и карточкам с фильтрами
+  по типу и группе; результаты кликабельны и ведут прямо в объект.
+- **i18n** — переключатель RU/EN в sidebar (сохраняется в localStorage).
+
+## Структура
+
+```
+src/
+├── app/
+│   ├── page.tsx            # дашборд «Все проекты» (+ фильтр ?group=id, скан)
+│   ├── board/              # общая канбан-доска
+│   ├── search/             # единый поиск с фильтрами
+│   ├── projects/[id]/      # проект: канбан / ишью / заметки / README / файлы
+│   ├── settings/           # настройка лаунчеров
+│   └── api/                # REST-руты (groups, projects, issues, notes, cards,
+│                           #  browse, scan, search, launch, launchers,
+│                           #  projects/[id]/{fs,readme,launch})
+├── components/             # UI: sidebar, канбан, панели, диалоги
+└── lib/                    # db.ts, git.ts, launch.ts, i18n.ts, types.ts
+```
+
+## Примечания
+
+- База данных `data.db` создаётся автоматически при первом запросе (исключена из git).
+- Удаление проекта из менеджера **не удаляет файлы** на диске.
+- Лаунчеры запускаются detached-процессами (`code <path>` и т.п.) — работают с любыми
+  GUI-редакторами, чьи CLI-команды есть в PATH.

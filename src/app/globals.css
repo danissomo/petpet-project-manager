@@ -1,26 +1,161 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #0d1017;
+  color: #e6e8ee;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
+
+::selection {
+  background: #4f46e5;
+  color: #fff;
+}
+
+/* ---- Кнопки ---- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  background: #1e2433;
+  color: #e6e8ee;
+  border: 1px solid #2a3245;
+  cursor: pointer;
+  transition: background 0.15s;
+  white-space: nowrap;
+}
+.btn:hover {
+  background: #273044;
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background: #4f46e5;
+  border-color: #4f46e5;
+  color: #fff;
+}
+.btn-primary:hover {
+  background: #6058ec;
+}
+.btn-danger {
+  color: #fca5a5;
+}
+.btn-danger:hover {
+  background: #3b1520;
+  border-color: #7f1d1d;
+}
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: #9aa3b5;
+}
+.btn-ghost:hover {
+  background: #1e2433;
+  color: #e6e8ee;
+}
+.btn-icon {
+  padding: 6px;
+}
+
+/* ---- Формы ---- */
+.input {
+  background: #151a26;
+  border: 1px solid #2a3245;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 13px;
+  color: #e6e8ee;
+  width: 100%;
+  outline: none;
+}
+.input:focus {
+  border-color: #4f46e5;
+}
+.input::placeholder {
+  color: #5b6474;
+}
+label.field-label {
+  display: block;
+  font-size: 12px;
+  color: #9aa3b5;
+  margin-bottom: 4px;
+}
+
+/* ---- Поверхности ---- */
+.surface {
+  background: #151a26;
+  border: 1px solid #232b3d;
+  border-radius: 12px;
+}
+
+/* ---- Скроллбары ---- */
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: #2a3245;
+  border-radius: 4px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ---- Бейджи ---- */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* ---- Markdown-превью ---- */
+.markdown-preview h1 { font-size: 1.3em; font-weight: 700; margin: 0.6em 0 0.3em; }
+.markdown-preview h2 { font-size: 1.15em; font-weight: 700; margin: 0.6em 0 0.3em; }
+.markdown-preview h3 { font-size: 1.05em; font-weight: 600; margin: 0.5em 0 0.3em; }
+.markdown-preview p { margin: 0.4em 0; }
+.markdown-preview ul { list-style: disc; padding-left: 1.4em; margin: 0.4em 0; }
+.markdown-preview ol { list-style: decimal; padding-left: 1.4em; margin: 0.4em 0; }
+.markdown-preview code {
+  background: #0d1017;
+  border: 1px solid #232b3d;
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 0.85em;
+  font-family: var(--font-geist-mono), monospace;
+}
+.markdown-preview pre {
+  background: #0d1017;
+  border: 1px solid #232b3d;
+  border-radius: 8px;
+  padding: 10px;
+  overflow-x: auto;
+  margin: 0.5em 0;
+}
+.markdown-preview pre code { background: transparent; border: none; padding: 0; }
+.markdown-preview a { color: #818cf8; text-decoration: underline; }
+.markdown-preview blockquote {
+  border-left: 3px solid #4f46e5;
+  padding-left: 10px;
+  color: #9aa3b5;
+  margin: 0.5em 0;
+}
+.markdown-preview table { border-collapse: collapse; margin: 0.5em 0; }
+.markdown-preview th, .markdown-preview td {
+  border: 1px solid #2a3245;
+  padding: 4px 8px;
+  font-size: 0.9em;
+}
+.markdown-preview hr { border-color: #232b3d; margin: 0.8em 0; }

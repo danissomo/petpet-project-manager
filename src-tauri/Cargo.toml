@@ -1,6 +1,6 @@
 [package]
 name = "petpet-project-manager"
-version = "0.1.1"
+version = "0.1.2"
 description = "Home project manager: kanban, issues, notes, file browser"
 edition = "2021"
 

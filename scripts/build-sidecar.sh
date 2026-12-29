@@ -12,6 +12,15 @@ npm run build
 
 [ -d "$STANDALONE" ] || { echo "standalone output not found" >&2; exit 1; }
 
+# Next трассит весь проект (src, src-tauri, scripts...), включая прошлый
+# server-dist → рекурсивное разрастание между сборками. Чистим repo-мусор:
+for junk in AGENTS.md README.md data.db data.db-shm data.db-wal eslint.config.mjs \
+            next.config.ts package-lock.json packaging pnpm-lock.yaml pnpm-workspace.yaml \
+            scripts src src-tauri tsconfig.json tsconfig.tsbuildinfo out .git .next/cache; do
+  rm -rf "$STANDALONE/$junk"
+done
+rm -rf "$STANDALONE/.git" 2>/dev/null || true
+
 # static внутрь standalone
 cp -r "$ROOT/.next/static" "$STANDALONE/.next/static"
 [ -d "$ROOT/public" ] && cp -r "$ROOT/public" "$STANDALONE/public" || true
@@ -35,14 +44,34 @@ rm -rf "$ROOT/src-tauri/binaries/server-dist"
 cp -rL "$STANDALONE" "$ROOT/src-tauri/binaries/server-dist"
 
 # Next standalone-трейсинг оставляет стабы пакетов (только package.json,
-# без esm/lib файлов). Мержим полный node_modules проекта поверх dist.
+# без esm/lib файлов). Мержим из корневого node_modules ТОЛЬКО те пакеты,
+# которые standalone перечисляет (runtime-зависимости сервера).
 # rsync (--ignore-existing ≈ cp -n) — кросс-платформенно; BSD cp без -n.
 DIST="$ROOT/src-tauri/binaries/server-dist"
-if command -v rsync > /dev/null 2>&1; then
-  rsync -rlL --ignore-existing "$ROOT/node_modules/" "$DIST/node_modules/"
-else
-  cp -rLn "$ROOT/node_modules/." "$DIST/node_modules/" 2>/dev/null || true
-fi
+merge_tree() {
+  local src="$1" dst="$2"
+  if command -v rsync > /dev/null 2>&1; then
+    rsync -rlL --ignore-existing "$src/" "$dst/"
+  else
+    cp -rLn "$src/." "$dst/" 2>/dev/null || true
+  fi
+}
+NM="$STANDALONE/node_modules"
+for entry in "$NM"/*; do
+  [ -d "$entry" ] || continue
+  name="$(basename "$entry")"
+  if [[ "$name" == @* ]]; then
+    for scoped in "$entry"/*; do
+      [ -d "$scoped" ] || continue
+      sname="$(basename "$scoped")"
+      if [ -d "$ROOT/node_modules/$name/$sname" ]; then
+        merge_tree "$ROOT/node_modules/$name/$sname" "$DIST/node_modules/$name/$sname"
+      fi
+    done
+  elif [ -d "$ROOT/node_modules/$name" ]; then
+    merge_tree "$ROOT/node_modules/$name" "$DIST/node_modules/$name"
+  fi
+done
 # выкидываем pnpm store (симлинковый бэкенд): после merge пакеты плоские
 rm -rf "$DIST/node_modules/.pnpm" 2>/dev/null || true
 

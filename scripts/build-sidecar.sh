@@ -52,6 +52,8 @@ cp -rL "$STANDALONE" "$ROOT/src-tauri/binaries/server-dist"
 DIST="$ROOT/src-tauri/binaries/server-dist"
 merge_tree() {
   local src="$1" dst="$2"
+  # rsync/cp не создают промежуточные директории (напр. @scope/) — готовим родителей
+  mkdir -p "$(dirname "$dst")"
   if command -v rsync > /dev/null 2>&1; then
     rsync -rlL --ignore-existing "$src/" "$dst/"
   else
@@ -78,9 +80,21 @@ done
 # next (в CI standalone не включал @swc/helpers → sidecar падал с
 # MODULE_NOT_FOUND, webview показывал «Connection refused»). Merge'им явно
 # из корневого node_modules (только runtime-нужное; build-time — postcss и пр.).
+# pnpm 12 ставит isolated layout (.npmrc node-linker игнорируется): нетрансивные
+# пакеты лежат не в root, а в .pnpm-сторе (скейп-разделитель «+») — фоллбек.
 for pkg in @swc/helpers @next/env @next/safe-image-optimization styled-jsx; do
+  src=""
   if [ -d "$ROOT/node_modules/$pkg" ]; then
-    merge_tree "$ROOT/node_modules/$pkg" "$DIST/node_modules/$pkg"
+    src="$ROOT/node_modules/$pkg"
+  else
+    store_name="${pkg//\//+}"
+    # glob БЕЗ кавычек на @* (кавычки убивают раскрытие); ROOT в кавычках — пробелы ок
+    for cand in "$ROOT"/node_modules/.pnpm/${store_name}@*/node_modules/"$pkg"; do
+      if [ -d "$cand" ]; then src="$cand"; break; fi
+    done
+  fi
+  if [ -n "$src" ]; then
+    merge_tree "$src" "$DIST/node_modules/$pkg"
   fi
 done
 # выкидываем pnpm store (симлинковый бэкенд): после merge пакеты плоские
@@ -149,6 +163,8 @@ rm -rf "$CHECK_DATA"
 if [ "$ready" != 1 ]; then
   echo "sidecar self-check FAILED (порт $CHECK_PORT):" >&2
   tail -25 "$CHECK_LOG" >&2
+  # Аннотация видна в UI без подписи (сами логи — только подписанным)
+  echo "::error::sidecar self-check failed on :$CHECK_PORT — $(tail -3 "$CHECK_LOG" | tr '\n' ' ' | head -c 400)"
   exit 1
 fi
 echo "sidecar self-check OK (HTTP 200 на :$CHECK_PORT)"

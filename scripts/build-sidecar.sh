@@ -35,6 +35,8 @@ case "$TARGET" in *windows*|*win*) EXT=".exe" ;; esac
 
 # sidecar = копия node-рантайма (Tauri вызывает бинарник без аргументов,
 # поэтому server.js передаётся из Rust через .arg())
+# rm -f: старый бинарник может быть «занят» (ETXTBSY) запущенным процессом
+rm -f "$ROOT/src-tauri/binaries/server-$TARGET$EXT"
 cp "$(command -v node)" "$ROOT/src-tauri/binaries/server-$TARGET$EXT"
 chmod +x "$ROOT/src-tauri/binaries/server-$TARGET$EXT"
 
@@ -74,6 +76,10 @@ for entry in "$NM"/*; do
 done
 # выкидываем pnpm store (симлинковый бэкенд): после merge пакеты плоские
 rm -rf "$DIST/node_modules/.pnpm" 2>/dev/null || true
+
+# musl-пребилды better-sqlite3: linuxdeploy сканирует все ELF и падает на
+# libc.musl-x86_64.so.1 (CI-раннеры и Arch — glibc). Нужен только glibc-вариант.
+find "$DIST" -name "linuxmusl-*.node" -delete 2>/dev/null || true
 
 # frontendDist: out/index.html — редирект на sidecar-сервер (webview грузит UI с него)
 mkdir -p "$ROOT/out"

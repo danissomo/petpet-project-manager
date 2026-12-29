@@ -8,15 +8,25 @@ use tauri::Manager;
 const PORT: u16 = 3117;
 
 /// Запускает sidecar и перезапускает его при падении; stderr → sidecar.log.
-fn supervise_sidecar(app: &tauri::AppHandle, resource: std::path::PathBuf, triple: &str) {
+/// Sidecar (externalBin) бандлится рядом с main-exe под именем «server»
+/// (Tauri отбрасывает triple-суффикс), server.js — в resources.
+fn supervise_sidecar(app: &tauri::AppHandle, resource: std::path::PathBuf) {
   let server_js = resource.join("binaries/server-dist/server.js");
+  let exe = std::env::current_exe().ok();
+  let sidecar = exe
+    .as_ref()
+    .and_then(|e| e.parent())
+    .map(|d| d.join(if cfg!(windows) { "server.exe" } else { "server" }));
   let log_path = app
     .path()
     .app_data_dir()
     .ok()
     .map(|d| d.join("sidecar.log"));
   loop {
-    let mut cmd = match Command::new(resource.join(format!("binaries/server-{triple}")))
+    let mut cmd = match sidecar
+      .as_ref()
+      .map(|p| Command::new(p))
+      .unwrap_or_else(|| Command::new("server"))
       .arg(&server_js)
       .env("PORT", PORT.to_string())
       .env("PPM_DATA_DIR", app.path().app_data_dir().unwrap_or_default())
@@ -60,12 +70,11 @@ pub fn run() {
       // packaged: sidecar standalone-сервер на :3117
       let handle = app.handle().clone();
       let resource = handle.path().resource_dir()?;
-      let triple = env!("TAURI_ENV_TARGET_TRIPLE").to_string();
       let data_dir = handle.path().app_data_dir()?;
       std::fs::create_dir_all(&data_dir).ok();
       let res = resource.clone();
-      let t = triple.clone();
-      thread::spawn(move || supervise_sidecar(&handle, res, &t));
+      let t = thread::spawn(move || supervise_sidecar(&handle, res));
+      let _ = t;
       Ok(())
     })
     .run(tauri::generate_context!())

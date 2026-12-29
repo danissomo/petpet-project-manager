@@ -91,6 +91,14 @@ jobs:
             src-tauri/target/${{ matrix.target }}/release/bundle/nsis/*-setup.exe
           if-no-files-found: ignore
 
+      - name: Upload AppImage (for Arch package)
+        if: matrix.platform == 'ubuntu-latest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: appimage
+          path: src-tauri/target/${{ matrix.target }}/release/bundle/appimage/*.AppImage
+          if-no-files-found: error
+
   # Арч-пакет (.pkg.tar.zst): перепакoвка AppImage через makepkg в контейнере archlinux
   arch-package:
     needs: build
@@ -101,17 +109,19 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: app-x86_64-unknown-linux-gnu
+          name: appimage
           path: pkg
 
       - name: Build Arch package
         run: |
+          echo "== pkg contents:"; ls -la pkg
+          APPIMG=$(find pkg -maxdepth 2 -name '*.AppImage' | head -1)
+          [ -n "$APPIMG" ] || { echo "AppImage not found in artifact"; exit 1; }
           pacman -Syu --noconfirm base-devel squashfs-tools
           cp packaging/arch/PKGBUILD pkg/
           cp packaging/arch/ppm.desktop pkg/
           cp src-tauri/icons/icon.png pkg/icon.png
-          # локальный источник для makepkg
-          mv pkg/*.AppImage "pkg/pet-pet-project-manager.AppImage"
+          mv "$APPIMG" "pkg/pet-pet-project-manager.AppImage"
           TAG_VER="${GITHUB_REF_NAME#v}"
           [ "$TAG_VER" = "$GITHUB_REF_NAME" ] && TAG_VER="0.0.0"
           sed -i "s/^pkgver=.*/pkgver=$TAG_VER/" pkg/PKGBUILD
@@ -141,6 +151,7 @@ jobs:
       - name: Create release & upload assets
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: |
           TAG="${GITHUB_REF_NAME}"
           if gh release view "$TAG" > /dev/null 2>&1; then

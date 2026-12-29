@@ -1,7 +1,7 @@
 # PKGBUILD для pacman: бандлит AppImage в /opt + desktop-файл.
 # Собирается в CI через makepkg (контейнер archlinux).
 pkgname=pet-pet-project-manager
-pkgver=0.2.0
+pkgver=0.2.1
 pkgrel=1
 pkgdesc="Home projects manager: projects as directories, issues, notes and kanban boards"
 arch=('x86_64')

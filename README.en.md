@@ -119,7 +119,7 @@ workflow (`.github/workflows/release.yml`):
 - **Tag `v*`** — a single automated release with artifacts (deb/rpm/AppImage/pkg.tar.zst/msi/nsis).
 
 ```bash
-git tag v0.2.0 && git push origin v0.2.0   # triggers the auto-release
+git tag v0.2.1 && git push origin v0.2.1   # triggers the auto-release
 ```
 
 ## 📁 Structure

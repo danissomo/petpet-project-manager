@@ -93,7 +93,7 @@ Workflow [Build & Release](https://github.com/danissomo/petpet-project-manager/a
 - **Тег `v*`** — единый авторелиз с артефактами (deb/rpm/AppImage/pkg.tar.zst/msi/nsis).
 
 ```bash
-git tag v0.2.0 && git push origin v0.2.0   # триггер авторелиза
+git tag v0.2.1 && git push origin v0.2.1   # триггер авторелиза
 ```
 
 ## ✨ Возможности

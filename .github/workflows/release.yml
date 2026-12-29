@@ -120,7 +120,10 @@ jobs:
           pacman -Syu --noconfirm base-devel squashfs-tools fuse2
           cp packaging/arch/PKGBUILD pkg/
           cp packaging/arch/ppm.desktop pkg/
-          cp src-tauri/icons/icon.png pkg/icon.png
+          # icon.png кладём в srcdir ($srcdir = pkg/src): туда makepkg
+          # раскладывает только source-файлы, а иконка не в source
+          mkdir -p pkg/src
+          cp src-tauri/icons/icon.png pkg/src/icon.png
           mv "$APPIMG" "pkg/pet-pet-project-manager.AppImage"
           TAG_VER="${GITHUB_REF_NAME#v}"
           [ "$TAG_VER" = "$GITHUB_REF_NAME" ] && TAG_VER="0.0.0"

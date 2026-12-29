@@ -1,9 +1,51 @@
-# Менеджер домашних проектов
+<p align="center">
+  <img src="src-tauri/icons/icon.png" alt="Pet Pet Project Manager" width="96">
+</p>
 
-Локальный менеджер персональных проектов: директории как проекты, ишью, заметки,
-канбан-доски, группы проектов и глобальная доска по всем проектам.
+<h1 align="center">Pet Pet Project Manager</h1>
 
-## Стек
+<p align="center">
+  Локальный менеджер персональных проектов: директории как проекты, ишью, заметки,<br>
+  канбан-доски, группы проектов и глобальная доска по всем проектам.
+</p>
+
+<p align="center">
+  <a href="README.en.md"><b>English</b></a> · <b>Русский</b>
+</p>
+
+<p align="center">
+  <a href="https://github.com/danissomo/petpet-project-manager/tags"><img src="https://img.shields.io/github/v/tag/danissomo/petpet-project-manager?sort=semver&label=version&color=blue" alt="Version"></a>
+  <a href="https://github.com/danissomo/petpet-project-manager/releases/latest"><img src="https://img.shields.io/github/v/release/danissomo/petpet-project-manager?label=release&color=success" alt="Latest release"></a>
+  <a href="https://github.com/danissomo/petpet-project-manager/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/danissomo/petpet-project-manager/release.yml?branch=main&label=build%20%26%20release" alt="Build & Release"></a>
+  <img src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows-lightgrey" alt="Platforms">
+</p>
+
+## 🖥️ Скриншоты
+
+**Дашборд — все проекты**
+
+![Дашборд](docs/screenshots/dashboard-ru.png)
+
+**Общая канбан-доска**
+
+![Канбан-доска](docs/screenshots/board-ru.png)
+
+**Страница проекта**
+
+![Страница проекта](docs/screenshots/project-ru.png)
+
+## ⬇️ Скачать
+
+Готовые пакеты — в [релизах](https://github.com/danissomo/petpet-project-manager/releases/latest)
+(собираются автоматически по тегу `v*`):
+
+| Платформа | Пакеты |
+|-----------|--------|
+| **Linux** | `.deb` · `.rpm` · `.AppImage` · `.pkg.tar.zst` (Arch) |
+| **Windows** | `.msi` · NSIS `.exe` |
+| **macOS** | `.dmg` — при сборке на macOS-раннере |
+
+## 🛠️ Стек
 
 - **Next.js 16** (App Router, Turbopack) + **React 19** + **TypeScript**
 - **Tailwind CSS 4** — тёмная тема
@@ -12,7 +54,7 @@
 - **TanStack Query** — кэш и обновление данных
 - **react-markdown** — заметки с Markdown и предпросмотром
 
-## Запуск
+## 🚀 Запуск (веб)
 
 ```bash
 pnpm install            # (или npm install для веб-режима)
@@ -21,7 +63,7 @@ npm run dev             # веб: http://localhost:3000
 npm run build && npm start   # http://localhost:3117
 ```
 
-## Desktop-приложение (Tauri v2)
+## 🖥️ Desktop-приложение (Tauri v2)
 
 Настольная обёртка: Tauri (Rust/webview) запускает встроенный **sidecar** — standalone
 Next.js сервер на `127.0.0.1:3117`; UI загружается в webview с него. Данные хранятся
@@ -32,7 +74,7 @@ Next.js сервер на `127.0.0.1:3117`; UI загружается в webview
 pnpm desktop:dev        # tauri dev — поднимет next dev + окно
 
 # пакеты под систему:
-pnpm desktop:build      # deb/rpm (Linux), dmg/app (macOS), msi/nsis (Windows)
+pnpm desktop:build      # deb/rpm/AppImage (Linux), msi/nsis (Windows)
 # Windows: серверный sidecar собирается как server.exe из node.exe
 ```
 
@@ -42,17 +84,19 @@ pnpm desktop:build      # deb/rpm (Linux), dmg/app (macOS), msi/nsis (Windows)
   + prebuilds better-sqlite3),
 - `out/index.html` — редирект-заглушка для webview до готовности сервера.
 
-## CI/CD (GitHub Actions)
+## 🔄 CI/CD (GitHub Actions)
 
-`.github/workflows/release.yml`:
-- **Push/PR в main** — сборка на матрице: linux-x64, macos-x64, macos-arm64, windows-x64.
-- **Тег `v*`** — автоматический релиз с артефактами (deb/rpm/dmg/msi) через tauri-action.
+Workflow [Build & Release](https://github.com/danissomo/petpet-project-manager/actions/workflows/release.yml)
+(`.github/workflows/release.yml`):
+- **Push/PR в main** — сборка на матрице: linux-x64, windows-x64.
+- **Arch-пакет** — перепакoвка AppImage через `makepkg` в контейнере `archlinux`.
+- **Тег `v*`** — единый авторелиз с артефактами (deb/rpm/AppImage/pkg.tar.zst/msi/nsis).
 
 ```bash
-git tag v0.1.0 && git push origin v0.1.0   # триггер авторелиза
+git tag v0.1.3 && git push origin v0.1.3   # триггер авторелиза
 ```
 
-## Возможности
+## ✨ Возможности
 
 - **Проекты = директории.** Добавляются через файловый навигатор или вставкой пути.
 - **Сканирование директории** (`/api/scan`) — автоматический поиск проектов в выбранной
@@ -80,7 +124,7 @@ git tag v0.1.0 && git push origin v0.1.0   # триггер авторелиза
   по типу и группе; результаты кликабельны и ведут прямо в объект.
 - **i18n** — переключатель RU/EN в sidebar (сохраняется в localStorage).
 
-## Структура
+## 📁 Структура
 
 ```
 src/
@@ -97,7 +141,7 @@ src/
 └── lib/                    # db.ts, git.ts, launch.ts, i18n.ts, types.ts
 ```
 
-## Примечания
+## 📝 Примечания
 
 - База данных `data.db` создаётся автоматически при первом запросе (исключена из git).
 - Удаление проекта из менеджера **не удаляет файлы** на диске.

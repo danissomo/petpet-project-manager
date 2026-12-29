@@ -163,3 +163,5 @@ jobs:
           while IFS= read -r -d '' f; do
             gh release upload "$TAG" "$f" --clobber
           done < <(find dist -type f -print0)
+          # публикуем (мог быть draft от раннего tauri-action)
+          gh release edit "$TAG" --draft=false

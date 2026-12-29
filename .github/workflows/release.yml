@@ -117,7 +117,7 @@ jobs:
           echo "== pkg contents:"; ls -la pkg
           APPIMG=$(find pkg -maxdepth 2 -name '*.AppImage' | head -1)
           [ -n "$APPIMG" ] || { echo "AppImage not found in artifact"; exit 1; }
-          pacman -Syu --noconfirm base-devel squashfs-tools
+          pacman -Syu --noconfirm base-devel squashfs-tools fuse2
           cp packaging/arch/PKGBUILD pkg/
           cp packaging/arch/ppm.desktop pkg/
           cp src-tauri/icons/icon.png pkg/icon.png
@@ -154,10 +154,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" dist/* --clobber
-          else
-            gh release create "$TAG" dist/* \
-              --title "$TAG" \
-              --notes "Automated release by GitHub Actions."
-          fi
+          gh release view "$TAG" > /dev/null 2>&1 || \
+            gh release create "$TAG" --title "$TAG" --notes "Automated release by GitHub Actions."
+          # артефакты могут содержать поддиректории и пробелы в именах — только файлы
+          while IFS= read -r -d '' f; do
+            gh release upload "$TAG" "$f" --clobber
+          done < <(find dist -type f -print0)

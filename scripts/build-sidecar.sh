@@ -74,6 +74,15 @@ for entry in "$NM"/*; do
     merge_tree "$ROOT/node_modules/$name" "$DIST/node_modules/$name"
   fi
 done
+# Next standalone-трейсинг недетерминированно пропускает runtime-зависимости
+# next (в CI standalone не включал @swc/helpers → sidecar падал с
+# MODULE_NOT_FOUND, webview показывал «Connection refused»). Merge'им явно
+# из корневого node_modules (только runtime-нужное; build-time — postcss и пр.).
+for pkg in @swc/helpers @next/env @next/safe-image-optimization styled-jsx; do
+  if [ -d "$ROOT/node_modules/$pkg" ]; then
+    merge_tree "$ROOT/node_modules/$pkg" "$DIST/node_modules/$pkg"
+  fi
+done
 # выкидываем pnpm store (симлинковый бэкенд): после merge пакеты плоские
 rm -rf "$DIST/node_modules/.pnpm" 2>/dev/null || true
 
@@ -116,5 +125,30 @@ cat > "$ROOT/out/index.html" << 'HTML'
   </body>
 </html>
 HTML
+
+# Self-check: sidecar должен стартовать и отвечать HTTP. Лучше упасть на
+# сборке, чем раздать юзеру бандл с «Connection refused» в webview.
+CHECK_PORT=$((RANDOM % 10000 + 10000))
+CHECK_DATA="$ROOT/.next/sidecar-selfcheck-data"
+CHECK_LOG="$ROOT/.next/sidecar-selfcheck.log"
+rm -rf "$CHECK_DATA"; mkdir -p "$CHECK_DATA"
+cd "$DIST"
+PORT="$CHECK_PORT" PPM_DATA_DIR="$CHECK_DATA" node server.js > "$CHECK_LOG" 2>&1 &
+SERVER_PID=$!
+ready=0
+for _ in $(seq 1 60); do
+  if curl -sf -m 2 -o /dev/null "http://127.0.0.1:$CHECK_PORT/"; then ready=1; break; fi
+  sleep 0.5
+done
+kill "$SERVER_PID" 2>/dev/null || true
+wait "$SERVER_PID" 2>/dev/null || true
+cd "$ROOT"
+rm -rf "$CHECK_DATA"
+if [ "$ready" != 1 ]; then
+  echo "sidecar self-check FAILED (порт $CHECK_PORT):" >&2
+  tail -25 "$CHECK_LOG" >&2
+  exit 1
+fi
+echo "sidecar self-check OK (HTTP 200 на :$CHECK_PORT)"
 
 echo "sidecar ready: $ROOT/src-tauri/binaries/server-$TARGET$EXT"

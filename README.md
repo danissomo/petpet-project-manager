@@ -109,6 +109,10 @@ git tag v0.1.3 && git push origin v0.1.3   # триггер авторелиза
     создаются автоматически из ишью; перетаскивание карточки синхронизирует статус ишью.
   - **Ишью** — заголовок, описание, приоритет, дедлайн, статус.
   - **Заметки** — Markdown с предпросмотром.
+- **Интеграция с Obsidian** — настраивается на `/settings` (путь к vault):
+  экспорт заметок в Markdown в `<vault>/PPM/<проект>/<заметка>.md` с frontmatter
+  (`ppm-note-id`, `ppm-project-path`), обратный импорт из vault, и кнопки
+  «Открыть в Obsidian» / «Экспорт в Obsidian» в панели заметок (через URI `obsidian://`).
   - **README** — автоматическая подгрузка `README.md` из корня проекта (Markdown-рендер).
   - **Файлы** — встроенный файловый менеджер: навигация по директориям проекта
     и предпросмотр текстовых файлов (с защитой от выхода за пределы проекта).
@@ -135,7 +139,7 @@ src/
 │   ├── projects/[id]/      # проект: канбан / ишью / заметки / README / файлы
 │   ├── settings/           # настройка лаунчеров
 │   └── api/                # REST-руты (groups, projects, issues, notes, cards,
-│                           #  browse, scan, search, launch, launchers,
+│                           #  browse, scan, search, launch, launchers, obsidian,
 │                           #  projects/[id]/{fs,readme,launch})
 ├── components/             # UI: sidebar, канбан, панели, диалоги
 └── lib/                    # db.ts, git.ts, launch.ts, i18n.ts, types.ts

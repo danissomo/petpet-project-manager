@@ -52,6 +52,10 @@ Prebuilt packages are in the [releases](https://github.com/danissomo/petpet-proj
     automatically from issues; dragging a card syncs the issue status.
   - **Issues** — title, description, priority, deadline, status.
   - **Notes** — Markdown with preview.
+  - **Obsidian integration** — configured at `/settings` (vault path): export notes as
+    Markdown to `<vault>/PPM/<project>/<note>.md` with frontmatter (`ppm-note-id`,
+    `ppm-project-path`), import back from the vault, plus "Open in Obsidian" /
+    "Export to Obsidian" buttons in the notes panel (via the `obsidian://` URI).
   - **README** — automatic loading of `README.md` from the project root (Markdown rendering).
   - **Files** — built-in file manager: directory navigation and text file preview
     (protected against escaping the project root).
@@ -129,7 +133,7 @@ src/
 │   ├── projects/[id]/      # project: kanban / issues / notes / README / files
 │   ├── settings/           # launcher configuration
 │   └── api/                # REST routes (groups, projects, issues, notes, cards,
-│                           #  browse, scan, search, launch, launchers,
+│                           #  browse, scan, search, launch, launchers, obsidian,
 │                           #  projects/[id]/{fs,readme,launch})
 ├── components/             # UI: sidebar, kanban, panels, dialogs
 └── lib/                    # db.ts, git.ts, launch.ts, i18n.ts, types.ts

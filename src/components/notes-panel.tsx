@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
+import { Eye, ExternalLink, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import type { Note } from "@/lib/types";
 import { useLang } from "@/components/providers";
 
@@ -19,6 +19,12 @@ export function NotesPanel({ projectId }: { projectId: number }) {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [draft, setDraft] = useState<{ title: string; content: string } | null>(null);
   const [preview, setPreview] = useState(false);
+
+  const { data: obsidian } = useQuery({
+    queryKey: ["obsidian"],
+    queryFn: () =>
+      fetch("/api/obsidian").then((r) => r.json() as Promise<{ vault: string | null; configured: boolean }>),
+  });
 
   const all = notes ?? [];
   const selected = all.find((n) => n.id === selectedId) ?? null;
@@ -59,6 +65,36 @@ export function NotesPanel({ projectId }: { projectId: number }) {
     setSelectedId(null);
     invalidate();
   };
+
+  const obsidianError = (j: { error?: string }) =>
+    j.error === "vault_not_set" ? t("obsidianNotSet") : j.error ?? t("errorOccurred");
+
+  const openObsidian = useMutation({
+    mutationFn: (noteId: number) =>
+      fetch("/api/obsidian/open", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ noteId }),
+      }).then((r) => {
+        if (!r.ok) return r.json().then((j: { error?: string }) => Promise.reject(new Error(obsidianError(j))));
+        return r.json();
+      }),
+    onError: (e: Error) => window.alert(e.message),
+  });
+
+  const exportObsidian = useMutation({
+    mutationFn: () =>
+      fetch("/api/obsidian/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectId }),
+      }).then((r) => {
+        if (!r.ok) return r.json().then((j: { error?: string }) => Promise.reject(new Error(obsidianError(j))));
+        return r.json() as Promise<{ exported: number }>;
+      }),
+    onSuccess: (j) => window.alert(`${t("obsidianExported")}: ${j.exported}`),
+    onError: (e: Error) => window.alert(e.message),
+  });
 
   return (
     <div className="flex gap-4 items-start">
@@ -114,10 +150,32 @@ export function NotesPanel({ projectId }: { projectId: number }) {
                 onChange={(e) => setDraft({ ...draft, content: e.target.value })}
               />
             )}
-            <div className="flex gap-2">
+            <div className="flex gap-2 flex-wrap">
               <button className="btn btn-primary" disabled={save.isPending} onClick={() => save.mutate()}>
                 {t("save")}
               </button>
+              {obsidian?.configured && selected && (
+                <>
+                  <button
+                    className="btn"
+                    disabled={openObsidian.isPending}
+                    title={obsidian.vault ?? undefined}
+                    onClick={() => openObsidian.mutate(selected.id)}
+                  >
+                    <ExternalLink size={14} />
+                    {t("openInObsidian")}
+                  </button>
+                  <button
+                    className="btn"
+                    disabled={exportObsidian.isPending}
+                    title={obsidian.vault ?? undefined}
+                    onClick={() => exportObsidian.mutate()}
+                  >
+                    <RefreshCw size={14} />
+                    {t("exportToObsidian")}
+                  </button>
+                </>
+              )}
               <button className="btn btn-danger" onClick={remove}>
                 <Trash2 size={14} />
                 {t("delete")}

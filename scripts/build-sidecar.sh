@@ -133,7 +133,9 @@ CHECK_DATA="$ROOT/.next/sidecar-selfcheck-data"
 CHECK_LOG="$ROOT/.next/sidecar-selfcheck.log"
 rm -rf "$CHECK_DATA"; mkdir -p "$CHECK_DATA"
 cd "$DIST"
-PORT="$CHECK_PORT" PPM_DATA_DIR="$CHECK_DATA" node server.js > "$CHECK_LOG" 2>&1 &
+# HOSTNAME фиксируем: на CI-раннерах HOSTNAME задан → server.js биндится на него
+# (или падает на нерезолвимом имени) и 127.0.0.1 получает refused.
+HOSTNAME=127.0.0.1 PORT="$CHECK_PORT" PPM_DATA_DIR="$CHECK_DATA" node server.js > "$CHECK_LOG" 2>&1 &
 SERVER_PID=$!
 ready=0
 for _ in $(seq 1 60); do

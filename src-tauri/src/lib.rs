@@ -29,6 +29,9 @@ fn supervise_sidecar(app: &tauri::AppHandle, resource: std::path::PathBuf) {
       .unwrap_or_else(|| Command::new("server"))
       .arg(&server_js)
       .env("PORT", PORT.to_string())
+      // HOSTNAME фиксируем: иначе server.js биндится на хостнейм рантайм-машины
+      // (или падает на нерезолвимом имени), а webview ходит на 127.0.0.1
+      .env("HOSTNAME", "127.0.0.1")
       .env("PPM_DATA_DIR", app.path().app_data_dir().unwrap_or_default())
       .stdout(Stdio::null())
       .stderr(Stdio::piped())
